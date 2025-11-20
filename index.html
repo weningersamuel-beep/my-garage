@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Family Fleet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* iOS-like smooth scrolling and fonts */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f3f4f6;
+        }
+        
+        /* Hide scrollbar for clean look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Slide transitions */
+        .view-section {
+            transition: opacity 0.3s ease-in-out;
+            display: none;
+            opacity: 0;
+        }
+        .view-section.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Form focus rings */
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            ring: 2px solid #3b82f6;
+        }
+        
+        .animate-slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-slate-200 pt-12 pb-4 px-4 shadow-sm z-10 flex justify-between items-center sticky top-0">
+        <button id="backBtn" onclick="goHome()" class="hidden p-2 -ml-2 text-blue-600 font-semibold flex items-center gap-1">
+            <i data-lucide="chevron-left"></i> Back
+        </button>
+        
+        <!-- Settings Button (Top Right on Home) -->
+        <button id="settingsBtn" onclick="openSettings()" class="p-2 text-slate-500 absolute right-4 top-12">
+            <i data-lucide="settings"></i>
+        </button>
+
+        <h1 id="headerTitle" class="text-xl font-bold text-slate-900 flex-1 text-center">My Garage</h1>
+        
+        <div class="w-8"></div> <!-- Spacer -->
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 overflow-y-auto no-scrollbar relative p-4 pb-24">
+        
+        <!-- VIEW: Vehicle List (Home) -->
+        <div id="view-home" class="view-section active">
+            <div id="vehicleList" class="space-y-4">
+                <!-- Vehicles injected here -->
+            </div>
+            
+            <!-- Empty State (Should rarely see this now with defaults) -->
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center mt-20 text-slate-400">
+                <i data-lucide="car-front" class="w-16 h-16 mb-4 text-slate-300"></i>
+                <p>No vehicles yet.</p>
+                <p class="text-sm">Tap + to add a car.</p>
+            </div>
+        </div>
+
+        <!-- VIEW: Vehicle Details & Logs -->
+        <div id="view-detail" class="view-section">
+            <div id="vehicleHeaderCard" class="bg-white rounded-2xl p-5 shadow-sm mb-6 border border-slate-100">
+                <!-- Vehicle Stats injected here -->
+            </div>
+
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-slate-700 text-lg">Service History</h3>
+                <span id="totalCostBadge" class="text-xs font-mono bg-green-100 text-green-700 px-2 py-1 rounded-full">$0.00</span>
+            </div>
+
+            <div id="logList" class="space-y-3 relative">
+                <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200 z-0"></div>
+                <!-- Logs injected here -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FLOATING ACTION BUTTON -->
+    <button onclick="openModal()" class="fixed bottom-8 right-6 bg-blue-600 text-white w-14 h-14 rounded-full shadow-lg shadow-blue-600/30 flex items-center justify-center active:scale-95 transition-transform z-20">
+        <i data-lucide="plus" class="w-8 h-8"></i>
+    </button>
+
+    <!-- MODAL: Add Vehicle -->
+    <div id="modal-vehicle" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full sm:w-96 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl animate-slide-up">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">Add Vehicle</h2>
+                <button onclick="closeModals()" class="p-2 bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="vehicleForm" onsubmit="handleVehicleSubmit(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-500 mb-1">Vehicle Name</label>
+                        <input type="text" id="v_name" placeholder="e.g. Work Truck" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-500 mb-1">Year</label>
+                            <input type="number" id="v_year" placeholder="2020" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" pattern="\d*">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-500 mb-1">Make/Model</label>
+                            <input type="text" id="v_model" placeholder="F-150" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-500 mb-1">Current Odometer</label>
+                        <input type="number" id="v_odo" placeholder="Miles" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" pattern="\d*" required>
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-6 bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-500/30 active:scale-95 transition-transform">
+                    Save Vehicle
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add Log -->
+    <div id="modal-log" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full sm:w-96 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl animate-slide-up">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">Add Maintenance</h2>
+                <button onclick="closeModals()" class="p-2 bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="logForm" onsubmit="handleLogSubmit(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-500 mb-1">Service Type</label>
+                        <select id="l_type" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border appearance-none">
+                            <option value="Oil Change">Oil Change</option>
+                            <option value="Tire Rotation">Tire Rotation</option>
+                            <option value="Repair">Repair</option>
+                            <option value="Inspection">Inspection</option>
+                            <option value="Fuel">Fuel</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-500 mb-1">Date</label>
+                            <input type="date" id="l_date" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-500 mb-1">Cost ($)</label>
+                            <input type="number" id="l_cost" step="0.01" placeholder="0.00" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" inputmode="decimal">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-500 mb-1">Odometer Reading</label>
+                        <input type="number" id="l_odo" placeholder="Miles" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border" pattern="\d*">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-500 mb-1">Notes</label>
+                        <textarea id="l_notes" rows="2" class="w-full p-3 bg-slate-50 rounded-xl border-slate-200 border"></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-6 bg-green-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-green-500/30 active:scale-95 transition-transform">
+                    Save Record
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Settings / Backup -->
+    <div id="modal-settings" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full sm:w-96 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl animate-slide-up">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">Settings & Backup</h2>
+                <button onclick="closeModals()" class="p-2 bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                    <h3 class="font-bold text-blue-800 mb-1">Backup Data</h3>
+                    <p class="text-sm text-blue-600 mb-3">Download a copy of your data to your Files app. Do this before clearing browser cache.</p>
+                    <button onclick="exportData()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-medium shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Download Backup
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-1">Restore Data</h3>
+                    <p class="text-sm text-slate-600 mb-3">Restore data from a previously saved backup file.</p>
+                    <input type="file" id="importFile" accept=".json" onchange="importData(this)" class="hidden">
+                    <button onclick="document.getElementById('importFile').click()" class="w-full bg-white border border-slate-300 text-slate-700 py-2 rounded-lg font-medium shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Upload Backup File
+                    </button>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <p class="text-xs text-slate-400 text-center">Data is stored locally in your browser.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        const STORAGE_KEY = 'family_fleet_v2';
+        let data = { vehicles: [] };
+        let currentVehicleId = null;
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderVehicleList();
+            lucide.createIcons();
+            
+            // Set default date to today for log form
+            document.getElementById('l_date').valueAsDate = new Date();
+        });
+
+        // --- DATA HANDLING ---
+        function loadData() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                data = JSON.parse(stored);
+            } else {
+                // --- HARDCODED DEFAULTS FOR USER REQUEST ---
+                // These initialize if no data is found
+                data = {
+                    vehicles: [
+                        {
+                            id: 101,
+                            name: "Wife's Equinox",
+                            year: "2019",
+                            model: "Chevy Equinox LS",
+                            odometer: "0",
+                            logs: []
+                        },
+                        {
+                            id: 102,
+                            name: "My Camry",
+                            year: "2016",
+                            model: "Toyota Camry",
+                            odometer: "0",
+                            logs: []
+                        },
+                        {
+                            id: 103,
+                            name: "The Truck",
+                            year: "1986",
+                            model: "Ford F250 (6.9 IDI)",
+                            odometer: "0",
+                            logs: []
+                        }
+                    ]
+                };
+                saveData(); // Save defaults immediately so they persist
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function getVehicle(id) {
+            return data.vehicles.find(v => v.id === id);
+        }
+
+        // --- BACKUP & RESTORE (Persistence) ---
+        function exportData() {
+            const dataStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            // Create temporary link to trigger download
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my_garage_backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert("Backup file generated! Please save it to your 'Files' app.");
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    // Basic validation
+                    if (importedData.vehicles && Array.isArray(importedData.vehicles)) {
+                        if(confirm("This will overwrite your current data. Are you sure?")) {
+                            data = importedData;
+                            saveData();
+                            renderVehicleList();
+                            closeModals();
+                            alert("Data restored successfully!");
+                        }
+                    } else {
+                        alert("Invalid file format.");
+                    }
+                } catch (err) {
+                    alert("Error reading file: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            // Reset input so same file can be selected again if needed
+            input.value = '';
+        }
+
+        // --- NAVIGATION ---
+        function goHome() {
+            currentVehicleId = null;
+            document.getElementById('view-home').classList.add('active');
+            document.getElementById('view-detail').classList.remove('active');
+            
+            document.getElementById('backBtn').classList.add('hidden');
+            document.getElementById('settingsBtn').classList.remove('hidden'); // Show settings on home
+            document.getElementById('headerTitle').innerText = "My Garage";
+            renderVehicleList();
+        }
+
+        function goToVehicle(id) {
+            currentVehicleId = id;
+            document.getElementById('view-home').classList.remove('active');
+            document.getElementById('view-detail').classList.add('active');
+            
+            document.getElementById('backBtn').classList.remove('hidden');
+            document.getElementById('settingsBtn').classList.add('hidden'); // Hide settings on detail
+            renderVehicleDetails(id);
+        }
+
+        function openModal() {
+            if (currentVehicleId) {
+                document.getElementById('modal-log').classList.remove('hidden');
+                document.getElementById('modal-log').classList.add('flex');
+            } else {
+                document.getElementById('modal-vehicle').classList.remove('hidden');
+                document.getElementById('modal-vehicle').classList.add('flex');
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('modal-settings').classList.remove('hidden');
+            document.getElementById('modal-settings').classList.add('flex');
+        }
+
+        function closeModals() {
+            const modals = ['modal-vehicle', 'modal-log', 'modal-settings'];
+            modals.forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+            
+            // Reset forms
+            document.getElementById('vehicleForm').reset();
+            document.getElementById('logForm').reset();
+            document.getElementById('l_date').valueAsDate = new Date();
+        }
+
+        // --- RENDERING ---
+        function renderVehicleList() {
+            const list = document.getElementById('vehicleList');
+            list.innerHTML = '';
+            
+            if (data.vehicles.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            data.vehicles.forEach(v => {
+                const el = document.createElement('div');
+                el.className = 'bg-white p-4 rounded-2xl shadow-sm border border-slate-100 active:scale-98 transition-transform flex items-center justify-between';
+                el.onclick = () => goToVehicle(v.id);
+                
+                // Custom icon logic for the truck
+                let iconName = 'car';
+                if (v.model.toLowerCase().includes('f250') || v.model.toLowerCase().includes('truck')) {
+                    iconName = 'truck';
+                }
+
+                el.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                            <i data-lucide="${iconName}" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">${v.name}</h3>
+                            <p class="text-sm text-slate-500">${v.year} ${v.model}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-600">${parseInt(v.odometer || 0).toLocaleString()} mi</span>
+                    </div>
+                `;
+                list.appendChild(el);
+            });
+            lucide.createIcons();
+        }
+
+        function renderVehicleDetails(id) {
+            const v = getVehicle(id);
+            if (!v) return goHome();
+
+            document.getElementById('headerTitle').innerText = v.name;
+
+            // Render Header Card
+            const header = document.getElementById('vehicleHeaderCard');
+            header.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">${v.year} ${v.model}</h2>
+                        <p class="text-slate-500 text-sm">Current Odometer</p>
+                    </div>
+                    <button onclick="deleteVehicle(${v.id})" class="text-red-400 hover:text-red-600">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="text-3xl font-mono font-semibold text-blue-600">${parseInt(v.odometer || 0).toLocaleString()} <span class="text-sm text-slate-400 font-sans font-normal">miles</span></div>
+            `;
+
+            // Render Logs
+            const logList = document.getElementById('logList');
+            // Clean logs, keep the vertical line div
+            logList.innerHTML = '<div class="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200 z-0"></div>';
+            
+            let totalCost = 0;
+
+            // Sort logs by date descending
+            const sortedLogs = [...v.logs].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sortedLogs.length === 0) {
+                logList.innerHTML += `
+                    <div class="pl-8 py-4 text-slate-400 italic text-sm">
+                        No maintenance records yet.
+                    </div>
+                `;
+            }
+
+            sortedLogs.forEach(log => {
+                totalCost += parseFloat(log.cost || 0);
+                const item = document.createElement('div');
+                item.className = 'relative z-10 pl-10 py-2';
+                
+                // Icon handling based on type
+                let icon = 'wrench';
+                let color = 'bg-slate-500';
+                if(log.type.includes('Oil')) { icon = 'droplet'; color = 'bg-amber-500'; }
+                else if(log.type.includes('Tire')) { icon = 'circle-dashed'; color = 'bg-slate-700'; }
+                else if(log.type.includes('Fuel')) { icon = 'fuel'; color = 'bg-green-500'; }
+
+                item.innerHTML = `
+                    <div class="absolute left-0 top-3 w-8 h-8 rounded-full ${color} text-white flex items-center justify-center shadow-sm ring-4 ring-white">
+                        <i data-lucide="${icon}" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-700">${log.type}</span>
+                            <span class="text-sm font-semibold text-slate-900">$${parseFloat(log.cost).toFixed(2)}</span>
+                        </div>
+                        <div class="text-xs text-slate-400 mt-1 flex justify-between">
+                            <span>${new Date(log.date).toLocaleDateString()}</span>
+                            <span>${log.odometer ? parseInt(log.odometer).toLocaleString() + ' mi' : ''}</span>
+                        </div>
+                        ${log.notes ? `<p class="text-sm text-slate-600 mt-2 bg-slate-50 p-2 rounded">${log.notes}</p>` : ''}
+                    </div>
+                `;
+                logList.appendChild(item);
+            });
+
+            document.getElementById('totalCostBadge').innerText = `$${totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            lucide.createIcons();
+        }
+
+        // --- ACTIONS ---
+        function handleVehicleSubmit(e) {
+            e.preventDefault();
+            const newVehicle = {
+                id: Date.now(),
+                name: document.getElementById('v_name').value,
+                year: document.getElementById('v_year').value,
+                model: document.getElementById('v_model').value,
+                odometer: document.getElementById('v_odo').value,
+                logs: []
+            };
+            data.vehicles.push(newVehicle);
+            saveData();
+            closeModals();
+            renderVehicleList();
+        }
+
+        function handleLogSubmit(e) {
+            e.preventDefault();
+            const vehicle = getVehicle(currentVehicleId);
+            if (!vehicle) return;
+
+            const newLog = {
+                id: Date.now(),
+                type: document.getElementById('l_type').value,
+                date: document.getElementById('l_date').value,
+                cost: document.getElementById('l_cost').value || 0,
+                odometer: document.getElementById('l_odo').value,
+                notes: document.getElementById('l_notes').value
+            };
+
+            // Update vehicle odometer if new log has higher mileage
+            if (newLog.odometer && parseInt(newLog.odometer) > parseInt(vehicle.odometer || 0)) {
+                vehicle.odometer = newLog.odometer;
+            }
+
+            vehicle.logs.unshift(newLog); // Add to beginning
+            saveData();
+            closeModals();
+            renderVehicleDetails(currentVehicleId);
+        }
+
+        function deleteVehicle(id) {
+            if(confirm("Are you sure you want to delete this vehicle and all its history?")) {
+                data.vehicles = data.vehicles.filter(v => v.id !== id);
+                saveData();
+                goHome();
+            }
+        }
+
+    </script>
+</body>
+</html>
